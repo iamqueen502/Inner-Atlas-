@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "AtlasUserState": {
+      "title": "AtlasUserState",
+      "description": "User's synchronized Inner Atlas profile, learning progress, tool states, and private reflections.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "schemaVersion": { "type": "integer", "description": "Backup/sync schema version (2)." },
+        "updatedAtEpochMs": { "type": "integer", "description": "Client update timestamp in milliseconds for sync comparison." },
+        "profile": { "type": "object", "description": "User birth details and symbolic sign placements." },
+        "progress": { "type": "object", "description": "Course step progress map by course name." },
+        "chartNotes": { "type": "object", "description": "Personal birth chart notebook entries." },
+        "journalEntries": { "type": "array", "description": "Bounded list of chakra journal entries." },
+        "journeyCompleted": { "type": "object", "description": "Guided journey stage completion flags." },
+        "humanDesign": { "type": "object", "description": "Human Design study notes and centers." },
+        "frequencyLab": { "type": "object", "description": "Selected Hz frequency and listening reflection." },
+        "lunarCalendar": { "type": "object", "description": "Selected lunar date and reflection." },
+        "dailyDashboard": { "type": "object", "description": "Daily learning check-in date, completion, and reflection." },
+        "chakraStudio": { "type": "object", "description": "Selected chakra space, session totals, and reflection." },
+        "sacredGeometry": { "type": "object", "description": "Selected geometric form and observation." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "schemaVersion",
+        "updatedAtEpochMs",
+        "profile",
+        "progress",
+        "chartNotes",
+        "journalEntries",
+        "journeyCompleted",
+        "humanDesign",
+        "frequencyLab",
+        "lunarCalendar",
+        "dailyDashboard",
+        "chakraStudio",
+        "sacredGeometry",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AtlasUserState" },
+      "description": "Private per-user Inner Atlas cloud sync document owned exclusively by the authenticated user."
+    }
+  }
+}

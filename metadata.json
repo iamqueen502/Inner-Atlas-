@@ -1,0 +1,6 @@
+{
+  "name": "Inner Atlas",
+  "description": "Personalized beginner learning across astrology, numerology, chakras, sacred geometry, Human Design, and cosmic reflection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

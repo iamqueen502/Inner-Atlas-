@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidProfileMap(p) {
+      return p is map &&
+        p.keys().hasAll(['name', 'birthDate', 'birthTime', 'birthplace', 'timezone', 'sunSign', 'moonSign', 'risingSign']) &&
+        p.keys().hasOnly(['name', 'birthDate', 'birthTime', 'birthplace', 'timezone', 'sunSign', 'moonSign', 'risingSign']) &&
+        isValidString(p.name, 120) &&
+        isValidString(p.birthDate, 32) &&
+        isValidString(p.birthTime, 32) &&
+        isValidString(p.birthplace, 160) &&
+        isValidString(p.timezone, 80) &&
+        isValidString(p.sunSign, 40) &&
+        isValidString(p.moonSign, 40) &&
+        isValidString(p.risingSign, 40);
+    }
+
+    function isValidHumanDesignMap(hd) {
+      return hd is map &&
+        hd.keys().hasAll(['type', 'strategy', 'authority', 'profile', 'centers', 'gates', 'channels', 'notes']) &&
+        hd.keys().hasOnly(['type', 'strategy', 'authority', 'profile', 'centers', 'gates', 'channels', 'notes']) &&
+        isValidString(hd.type, 80) &&
+        isValidString(hd.strategy, 120) &&
+        isValidString(hd.authority, 120) &&
+        isValidString(hd.profile, 40) &&
+        hd.centers is map && hd.centers.size() <= 20 &&
+        isValidString(hd.gates, 500) &&
+        isValidString(hd.channels, 500) &&
+        isValidString(hd.notes, 4000);
+    }
+
+    function isValidFrequencyLabMap(fl) {
+      return fl is map &&
+        fl.keys().hasAll(['hz', 'reflection']) &&
+        fl.keys().hasOnly(['hz', 'reflection']) &&
+        (fl.hz is float || fl.hz is int) &&
+        fl.hz >= 40 && fl.hz <= 1000 &&
+        isValidString(fl.reflection, 4000);
+    }
+
+    function isValidLunarCalendarMap(lc) {
+      return lc is map &&
+        lc.keys().hasAll(['date', 'reflection']) &&
+        lc.keys().hasOnly(['date', 'reflection']) &&
+        isValidString(lc.date, 32) &&
+        isValidString(lc.reflection, 4000);
+    }
+
+    function isValidDailyDashboardMap(dd) {
+      return dd is map &&
+        dd.keys().hasAll(['date', 'completed', 'reflection']) &&
+        dd.keys().hasOnly(['date', 'completed', 'reflection']) &&
+        isValidString(dd.date, 32) &&
+        dd.completed is bool &&
+        isValidString(dd.reflection, 4000);
+    }
+
+    function isValidChakraStudioMap(cs) {
+      return cs is map &&
+        cs.keys().hasAll(['selected', 'sessions', 'minutes', 'reflection']) &&
+        cs.keys().hasOnly(['selected', 'sessions', 'minutes', 'reflection']) &&
+        cs.selected is int && cs.selected >= 0 && cs.selected <= 6 &&
+        cs.sessions is int && cs.sessions >= 0 && cs.sessions <= 100000 &&
+        cs.minutes is int && cs.minutes >= 0 && cs.minutes <= 1000000 &&
+        isValidString(cs.reflection, 4000);
+    }
+
+    function isValidSacredGeometryMap(sg) {
+      return sg is map &&
+        sg.keys().hasAll(['selected', 'reflection']) &&
+        sg.keys().hasOnly(['selected', 'reflection']) &&
+        sg.selected is int && sg.selected >= 0 && sg.selected <= 3 &&
+        isValidString(sg.reflection, 4000);
+    }
+
+    function isValidAtlasUserDoc(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 2 &&
+        data.updatedAtEpochMs is int && data.updatedAtEpochMs >= 0 &&
+        isValidProfileMap(data.profile) &&
+        data.progress is map && data.progress.size() <= 50 &&
+        data.chartNotes is map && data.chartNotes.size() <= 50 &&
+        data.journalEntries is list && data.journalEntries.size() <= 500 &&
+          (data.journalEntries.size() == 0 || isValidString(data.journalEntries[0], 1000)) &&
+        data.journeyCompleted is map && data.journeyCompleted.size() <= 50 &&
+        isValidHumanDesignMap(data.humanDesign) &&
+        isValidFrequencyLabMap(data.frequencyLab) &&
+        isValidLunarCalendarMap(data.lunarCalendar) &&
+        isValidDailyDashboardMap(data.dailyDashboard) &&
+        isValidChakraStudioMap(data.chakraStudio) &&
+        isValidSacredGeometryMap(data.sacredGeometry);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'schemaVersion', 'updatedAtEpochMs', 'profile', 'progress',
+          'chartNotes', 'journalEntries', 'journeyCompleted', 'humanDesign',
+          'frequencyLab', 'lunarCalendar', 'dailyDashboard', 'chakraStudio',
+          'sacredGeometry', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'schemaVersion', 'updatedAtEpochMs', 'profile', 'progress',
+          'chartNotes', 'journalEntries', 'journeyCompleted', 'humanDesign',
+          'frequencyLab', 'lunarCalendar', 'dailyDashboard', 'chakraStudio',
+          'sacredGeometry', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidAtlasUserDoc(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidAtlasUserDoc(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'schemaVersion', 'updatedAtEpochMs', 'profile', 'progress',
+          'chartNotes', 'journalEntries', 'journeyCompleted', 'humanDesign',
+          'frequencyLab', 'lunarCalendar', 'dailyDashboard', 'chakraStudio',
+          'sacredGeometry', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+  }
+}
